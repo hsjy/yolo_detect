@@ -1,0 +1,24 @@
+# 固定类别 YOLO 微调配置（练 plate / food_on_plate 两类）
+#
+# 用法（cuda_hs 内，GPU 空闲时）：
+#   /root/venvs/yolo_detect/bin/python scripts/dataset/train_yolo.py \
+#       --config configs/train_plate_food.yaml
+
+model: weights/yolov8s.pt        # 本地已下载，避免再走慢速 GitHub
+data: /workspace/datasets/yolo_plate_food/v1/yolo/data.yaml
+epochs: 100
+imgsz: 640
+batch: 16
+device: 0
+workers: 8
+patience: 20                 # 验证集 20 轮不提升就早停
+seed: 42
+deterministic: true
+optimizer: auto
+cos_lr: true
+close_mosaic: 10             # 最后 10 轮关掉 mosaic，便于收敛到真实分布
+project: runs/detect
+name: plate_food_v1
+exist_ok: false
+plots: true
+verbose: true

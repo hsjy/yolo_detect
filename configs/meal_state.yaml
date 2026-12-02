@@ -1,0 +1,74 @@
+# 餐盘 / 餐食状态检测配置（唯一配置源）
+#
+# 修改本文件即可调整模型、提示词、阈值与防抖参数，无需改代码。
+# 权重路径相对于项目根目录解析（也可写绝对路径）。
+
+detector:
+  # 当前只实现 yoloworld 后端；将来换成自训 YOLO 时在此扩展。
+  backend: yoloworld
+  weights: weights/yolov8s-worldv2.pt
+  device: cuda:0
+  imgsz: 640
+  max_det: 50
+
+  # 双阈值迟滞：进入用 enter_conf，已存在时低于 exit_conf 才判定消失。
+  # 两者之间是保持区，用来抑制单帧置信度抖动。
+  enter_conf: 0.40
+  exit_conf: 0.20
+
+  # 食物单独阈值。实测开放词表对"散装食材"的响应明显低于餐盘
+  # （同一场景餐盘 0.78 / 豌豆相关提示词 0.15~0.45），用全局 0.40 会漏检；
+  # 因为需求只判"有没有"，宁可放宽召回。不配置则沿用上面的全局值。
+  food_enter_conf: 0.15
+  food_exit_conf: 0.08
+
+  # 面积过小的盘子框直接忽略（占整图面积比），避免把远处小圆盘当餐盘。
+  plate_min_area: 0.01
+
+  # YOLO-World 开放词表提示词。plate 与 food 分别对应两个语义组，
+  # 组成员只影响召回，模型输出统一映射为 plate / food 两类。
+  # 食物词表按本机喂食场景的食材整理（豌豆/草莓/樱桃/玉米/芒果/火龙果等），
+  # 只用于"有没有食物"，不要求区分具体品种。
+  prompts:
+    plate: ["plate", "dinner plate", "dish"]
+    food:
+      - food
+      - rice
+      - vegetable
+      - meat
+      - pea
+      - strawberry
+      - cherry
+      - corn
+      - mango
+      - dragon fruit
+      - tomato
+      - broccoli
+      - carrot
+      - green pepper
+      - eggplant
+
+state_machine:
+  # 连续 N 帧一致才认为状态真的变化，N * (1/帧率) 即最短确认时间。
+  min_consecutive: 5
+  # 两次状态变化之间至少间隔的秒数，避免状态来回跳。
+  min_dwell_s: 1.0
+
+# 盘内颜色偏离兜底：模型检不出小尺寸/非常见食物时，用盘框内的颜色异常判断"有没有东西"。
+# 实测白盘装橙色食物：YOLO-World 食物分最高 0.026，本兜底可稳定判为有食物。
+# 局限：白盘白米饭这类同色场景无效；强高光会抬高覆盖率，阈值需按现场调。
+food_roi:
+  enabled: true
+  ellipse_margin: 0.08    # 盘框内切椭圆收缩比例（排除矩形四角的桌面）
+  ring_inner: 0.75        # 背景环内径：用这一环估计盘面本色
+  ring_outer: 0.95
+  color_distance: 35      # Lab 色差阈值，超过即视为"非盘面"
+  coverage_low: 0.05      # 覆盖率低于此值视为无食物（留出阴影余量）
+  coverage_full: 0.20     # 覆盖率高于此值给满分
+
+server:
+  host: 127.0.0.1
+  port: 8010
+  # 推理前把图像长边缩到该尺寸，与 ros2_stage_bridge 的 960 保持一致。
+  max_width: 960
+  jpeg_quality: 85

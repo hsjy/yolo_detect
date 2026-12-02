@@ -1,0 +1,55 @@
+# 微调后的固定类别模型配置（训练完成后使用）
+#
+# 与 meal_state.yaml 的唯一区别：detector 换成 ultralytics 后端 + 自训权重。
+# 语义层、状态机、HTTP 服务、ROS2 桥接完全不用改。
+#
+# 用法：
+#   /root/venvs/yolo_detect/bin/yolo-detect-server --config configs/meal_state_finetuned.yaml
+
+detector:
+  backend: ultralytics
+  # 训练产物路径（runs/ 已 gitignore，按实际训练结果改）
+  weights: weights/plate_food_v1.pt
+  device: cuda:0
+  imgsz: 640
+  max_det: 50
+
+  # 自训模型类别固定，双阈值仍保留（阈值需在验证集上重新标定）
+  enter_conf: 0.40
+  exit_conf: 0.20
+  food_enter_conf: 0.25
+  food_exit_conf: 0.12
+
+  plate_min_area: 0.01
+
+  # YOLO-World 用的提示词在固定类别后端里不生效，但配置结构保持一致，
+  # 方便两个配置互相对照/切换
+  prompts:
+    plate: ["plate"]
+    food: ["food_on_plate"]
+
+  # 模型类别名 → 语义组
+  class_map:
+    plate: ["plate"]
+    food: ["food_on_plate"]
+
+state_machine:
+  min_consecutive: 5
+  min_dwell_s: 1.0
+
+# 微调模型已能直接给出食物框；盘内颜色兜底作为补充保留，
+# 若发现同色食物误报可把它关掉（enabled: false）
+food_roi:
+  enabled: true
+  ellipse_margin: 0.08
+  ring_inner: 0.75
+  ring_outer: 0.95
+  color_distance: 35
+  coverage_low: 0.05
+  coverage_full: 0.20
+
+server:
+  host: 127.0.0.1
+  port: 8010
+  max_width: 960
+  jpeg_quality: 85
