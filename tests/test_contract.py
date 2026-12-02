@@ -128,7 +128,7 @@ def test_state_endpoint_is_flat_and_matches_last_frame(base_url):
     status, body = get(f"{base_url}/state")
     assert status == 200
     assert set(body) == {
-        "schema", "stamp", "frame_index", "state", "plate_present",
+        "schema", "stamp", "served_at", "frame_index", "state", "plate_present",
         "food_remaining", "since", "changed",
     }
     assert body["frame_index"] == 1

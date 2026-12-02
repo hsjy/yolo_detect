@@ -15,6 +15,7 @@ bbox 为归一化 xyxy（0~1，相对图像宽高），与 lerobot 的 Detection
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -124,11 +125,16 @@ class StateUpdate:
 
 
 def state_payload(state: MealState, stamp: float, frame_index: int,
-                  changed: bool) -> dict[str, Any]:
-    """服务端 /infer 与 /state 共用的状态片段。"""
+                  changed: bool, served_at: float | None = None) -> dict[str, Any]:
+    """服务端 /infer 与 /state 共用的状态片段。
+
+    ``served_at`` 由服务端自己在返回时打点，和调用方传入的 ``stamp`` 分开：
+    消费方（例如 ACT 门控）判断状态新鲜度时应使用 served_at，避免依赖生产者时钟。
+    """
     return {
         "schema": SCHEMA,
         "stamp": round(float(stamp), 6),
+        "served_at": round(float(time.time() if served_at is None else served_at), 6),
         "frame_index": int(frame_index),
         **state.to_dict(),
         "changed": bool(changed),

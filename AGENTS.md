@@ -275,7 +275,7 @@ MealStateService.infer(image_bgr, stamp=None) -> dict   # meal-state/v1 响应
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/health` | `{"ok", "schema", "model"}` |
-| GET | `/state` | 最近一次状态的扁平结构（晚启动方可补状态） |
+| GET | `/state` | 最近一次状态的扁平结构（晚启动方可补状态）。含 `served_at`：服务端返回时打点，消费方判断"状态是否新鲜"应使用它，而不是调用方传入的 `stamp` |
 | POST | `/infer` | 请求 `{"image_b64": str, "stamp": float?}`；返回逐帧结果 |
 | POST | `/reset` | 清空语义迟滞与状态机，帧号归零 |
 

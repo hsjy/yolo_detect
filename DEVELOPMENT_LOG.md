@@ -550,3 +550,37 @@ v1 代码，会与新 v2 消息混在同一 topic 上。**升级后必须同时�
 ### 对应 Commit
 
 未提交（等待用户确认）。
+
+---
+
+## 2026-12-02 — /state 增加 served_at（供外部门控判断新鲜度）
+
+### 任务名称
+
+为 `/state` 增加服务端打点的 `served_at`，供 ACT 服务门控判断状态是否新鲜。
+
+### 修改原因
+
+`stamp` 来自调用 `/infer` 的一方（桥接传 `time.time()`），外部消费方无法区分
+"生产者时钟不同"与"状态确实过期"。仅凭 `stamp` 判断新鲜度会误判。
+
+### 修改内容
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/yolo_detect/types.py` | `state_payload()` 增加 `served_at`（默认 `time.time()`） |
+| `tests/test_contract.py` | `/state` 字段集合加入 `served_at` |
+| `AGENTS.md` | `/state` 说明补充 `served_at` 的语义 |
+
+### 测试方式和结果
+
+- `pytest`：全部通过（含 `/state` 契约断言）。
+- 与 `lerobot` 侧门控联调：无新鲜帧时被拒、送入 6 帧有食物画面后放行。
+
+### 遗留问题
+
+- 该字段只加在 `/state`；`/infer` 的 `state` 子结构与 ROS `/meal_state` 不含它，属预期。
+
+### 对应 Commit
+
+未提交（等待用户确认）。
